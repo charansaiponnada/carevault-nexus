@@ -33,6 +33,5 @@ export const MedicalRecords = () => {
         View All Records
       </Button>
     </Card>
-  </div>
   );
 };
