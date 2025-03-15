@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Clock, Activity, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MedicalRecords } from "@/components/dashboard/MedicalRecords";
 
 export const Dashboard = () => {
   return (
@@ -34,25 +35,7 @@ export const Dashboard = () => {
           </Button>
         </Card>
 
-        <Card className="p-6 hover:shadow-lg transition-shadow">
-          <div className="flex items-start justify-between mb-4">
-            <h2 className="text-xl font-semibold">Recent Records</h2>
-            <FileText className="h-5 w-5 text-medical-orange" />
-          </div>
-          <ul className="space-y-3">
-            <li className="flex items-center justify-between text-sm">
-              <span>Blood Test Results</span>
-              <span className="text-muted-foreground">01/15/24</span>
-            </li>
-            <li className="flex items-center justify-between text-sm">
-              <span>General Checkup</span>
-              <span className="text-muted-foreground">12/28/23</span>
-            </li>
-          </ul>
-          <Button variant="outline" className="mt-4 w-full text-medical-blue hover:text-medical-green">
-            View All Records
-          </Button>
-        </Card>
+        <MedicalRecords />
       </div>
     </div>
   );
