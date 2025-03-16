@@ -3,6 +3,7 @@ import { FileText, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useNavigate } from "react-router-dom";
 
 interface Record {
   id: number;
@@ -22,9 +23,47 @@ const records: Record[] = [
 ];
 
 export const RecordsTab = () => {
+  const navigate = useNavigate();
   const labRecords = records.filter((record) => record.type === "Lab Results");
   const radiologyRecords = records.filter((record) => record.type === "Radiology");
   const otherRecords = records.filter((record) => record.type !== "Lab Results" && record.type !== "Radiology");
+
+  const handleRecordClick = (recordId: number) => {
+    navigate(`/records/${recordId}`);
+  };
+
+  const renderRecordRow = (record: Record) => (
+    <TableRow 
+      key={record.id} 
+      className="cursor-pointer hover:bg-muted/50"
+      onClick={() => handleRecordClick(record.id)}
+    >
+      <TableCell className="font-medium">{record.name}</TableCell>
+      <TableCell>{record.date}</TableCell>
+      <TableCell>{record.type}</TableCell>
+      <TableCell>{record.doctor}</TableCell>
+      <TableCell>
+        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+          record.status === "available" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"
+        }`}>
+          {record.status}
+        </span>
+      </TableCell>
+      <TableCell className="text-right">
+        <Button
+          variant="ghost"
+          size="icon"
+          disabled={record.status === "pending"}
+          onClick={(e) => {
+            e.stopPropagation();
+            // Handle download
+          }}
+        >
+          <Download className="h-4 w-4" />
+        </Button>
+      </TableCell>
+    </TableRow>
+  );
 
   return (
     <Card className="p-6">
@@ -56,30 +95,7 @@ export const RecordsTab = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {records.map((record) => (
-                <TableRow key={record.id}>
-                  <TableCell className="font-medium">{record.name}</TableCell>
-                  <TableCell>{record.date}</TableCell>
-                  <TableCell>{record.type}</TableCell>
-                  <TableCell>{record.doctor}</TableCell>
-                  <TableCell>
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                      record.status === "available" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"
-                    }`}>
-                      {record.status}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      disabled={record.status === "pending"}
-                    >
-                      <Download className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {records.map(renderRecordRow)}
             </TableBody>
           </Table>
         </TabsContent>
@@ -97,30 +113,7 @@ export const RecordsTab = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {labRecords.map((record) => (
-                <TableRow key={record.id}>
-                  <TableCell className="font-medium">{record.name}</TableCell>
-                  <TableCell>{record.date}</TableCell>
-                  <TableCell>{record.type}</TableCell>
-                  <TableCell>{record.doctor}</TableCell>
-                  <TableCell>
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                      record.status === "available" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"
-                    }`}>
-                      {record.status}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      disabled={record.status === "pending"}
-                    >
-                      <Download className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {labRecords.map(renderRecordRow)}
             </TableBody>
           </Table>
         </TabsContent>
@@ -138,30 +131,7 @@ export const RecordsTab = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {radiologyRecords.map((record) => (
-                <TableRow key={record.id}>
-                  <TableCell className="font-medium">{record.name}</TableCell>
-                  <TableCell>{record.date}</TableCell>
-                  <TableCell>{record.type}</TableCell>
-                  <TableCell>{record.doctor}</TableCell>
-                  <TableCell>
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                      record.status === "available" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"
-                    }`}>
-                      {record.status}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      disabled={record.status === "pending"}
-                    >
-                      <Download className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {radiologyRecords.map(renderRecordRow)}
             </TableBody>
           </Table>
         </TabsContent>
@@ -179,30 +149,7 @@ export const RecordsTab = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {otherRecords.map((record) => (
-                <TableRow key={record.id}>
-                  <TableCell className="font-medium">{record.name}</TableCell>
-                  <TableCell>{record.date}</TableCell>
-                  <TableCell>{record.type}</TableCell>
-                  <TableCell>{record.doctor}</TableCell>
-                  <TableCell>
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                      record.status === "available" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"
-                    }`}>
-                      {record.status}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      disabled={record.status === "pending"}
-                    >
-                      <Download className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {otherRecords.map(renderRecordRow)}
             </TableBody>
           </Table>
         </TabsContent>
