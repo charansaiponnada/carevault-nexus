@@ -10,6 +10,7 @@ import { DoctorDashboard } from "./pages/DoctorDashboard";
 import { InsuranceDashboard } from "./pages/InsuranceDashboard";
 import { RecordDetails } from "./pages/RecordDetails";
 import { Records } from "./pages/Records";
+import { Profile } from "./pages/Profile";
 import { Appointments } from "./pages/Appointments";
 import NotFound from "./pages/NotFound";
 
@@ -31,6 +32,7 @@ const App = () => (
             <Route path="/records" element={<Records />} />
             <Route path="/records/:id" element={<RecordDetails />} />
             <Route path="/appointments" element={<Appointments />} />
+            <Route path="/profile" element={<Profile />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </div>
@@ -40,3 +42,4 @@ const App = () => (
 );
 
 export default App;
+
