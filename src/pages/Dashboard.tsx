@@ -5,8 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MedicalRecords } from "@/components/dashboard/MedicalRecords";
 import { RecordsTab } from "@/components/dashboard/RecordsTab";
+import { useNavigate } from "react-router-dom";
 
 export const Dashboard = () => {
+  const navigate = useNavigate();
+
   return (
     <div className="container py-8">
       <div className="space-y-2 mb-8">
@@ -39,7 +42,11 @@ export const Dashboard = () => {
               </div>
               <p className="text-medical-green font-medium">Dr. Sarah Wilson</p>
               <p className="text-sm text-muted-foreground">Tomorrow at 10:00 AM</p>
-              <Button variant="outline" className="mt-4 w-full text-medical-blue hover:text-medical-green">
+              <Button 
+                variant="outline" 
+                className="mt-4 w-full text-medical-blue hover:text-medical-green"
+                onClick={() => navigate('/appointments')}
+              >
                 View Details
               </Button>
             </Card>

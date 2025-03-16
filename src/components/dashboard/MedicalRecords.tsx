@@ -2,8 +2,10 @@
 import { Card } from "@/components/ui/card";
 import { FileText, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
 
 export const MedicalRecords = () => {
+  const navigate = useNavigate();
   const records = [
     { id: 1, name: "Annual Physical Report", date: "03/15/24", type: "Physical Exam" },
     { id: 2, name: "Blood Test Results", date: "03/01/24", type: "Lab Results" },
@@ -29,7 +31,11 @@ export const MedicalRecords = () => {
           </div>
         ))}
       </div>
-      <Button variant="outline" className="mt-4 w-full text-medical-blue hover:text-medical-green">
+      <Button 
+        variant="outline" 
+        className="mt-4 w-full text-medical-blue hover:text-medical-green"
+        onClick={() => navigate('/records')}
+      >
         View All Records
       </Button>
     </Card>
