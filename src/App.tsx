@@ -9,6 +9,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { DoctorDashboard } from "./pages/DoctorDashboard";
 import { InsuranceDashboard } from "./pages/InsuranceDashboard";
 import { RecordDetails } from "./pages/RecordDetails";
+import { Records } from "./pages/Records";
 import { Appointments } from "./pages/Appointments";
 import NotFound from "./pages/NotFound";
 
@@ -27,6 +28,7 @@ const App = () => (
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
             <Route path="/insurance-dashboard" element={<InsuranceDashboard />} />
+            <Route path="/records" element={<Records />} />
             <Route path="/records/:id" element={<RecordDetails />} />
             <Route path="/appointments" element={<Appointments />} />
             <Route path="*" element={<NotFound />} />
