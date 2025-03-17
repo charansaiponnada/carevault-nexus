@@ -1,24 +1,57 @@
+
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { FileCheck, FileX, FilePlus, AlertTriangle, Clock } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { ClaimRejectionDialog } from "@/components/insurance/ClaimRejectionDialog";
 
+type Claim = {
+  id: string;
+  patient: string;
+  amount: string;
+  status: string;
+  documents: number;
+  score: number;
+  description?: string;
+  claimType?: string;
+  date?: string;
+};
+
 export const Claims = () => {
-  const [claims, setClaims] = useState([
+  // Initial claims data
+  const initialClaims: Claim[] = [
     { id: 'CLM-2024-001', patient: 'Robert Brown', amount: '$1,500', status: 'Pending', documents: 3, score: 72 },
     { id: 'CLM-2024-002', patient: 'Lisa Wilson', amount: '$2,800', status: 'Approved', documents: 5, score: 89 },
     { id: 'CLM-2024-003', patient: 'Michael Johnson', amount: '$950', status: 'Rejected', documents: 2, score: 45 },
     { id: 'CLM-2024-004', patient: 'Emma Davis', amount: '$3,200', status: 'Under Review', documents: 4, score: 67 },
     { id: 'CLM-2024-005', patient: 'Ryan Taylor', amount: '$1,750', status: 'Auto-Approved', documents: 6, score: 91 },
-  ]);
+  ];
   
+  const [claims, setClaims] = useState<Claim[]>(initialClaims);
   const [rejectionDialogOpen, setRejectionDialogOpen] = useState(false);
   const [selectedClaim, setSelectedClaim] = useState<{id: string, patient: string} | null>(null);
+
+  // Load claims from localStorage on component mount
+  useEffect(() => {
+    const storedClaims = localStorage.getItem('medbridge_claims');
+    if (storedClaims) {
+      const parsedClaims = JSON.parse(storedClaims);
+      setClaims([...initialClaims, ...parsedClaims]);
+    }
+  }, []);
+
+  // Save updated claims to localStorage whenever they change
+  useEffect(() => {
+    // Only save user-submitted claims, not the initial ones
+    const userSubmittedClaims = claims.filter(claim => !initialClaims.some(ic => ic.id === claim.id));
+    if (userSubmittedClaims.length > 0) {
+      localStorage.setItem('medbridge_claims', JSON.stringify(userSubmittedClaims));
+    }
+  }, [claims]);
 
   const handleApprove = (id: string) => {
     setClaims(
@@ -92,7 +125,7 @@ export const Claims = () => {
               <h2 className="text-lg font-semibold">New Claims</h2>
               <FilePlus className="h-5 w-5 text-medical-blue" />
             </div>
-            <p className="text-2xl font-bold text-medical-green">7</p>
+            <p className="text-2xl font-bold text-medical-green">{claims.filter(c => c.status === 'Pending').length}</p>
             <p className="text-sm text-muted-foreground">Today</p>
           </Card>
 
@@ -101,7 +134,9 @@ export const Claims = () => {
               <h2 className="text-lg font-semibold">Pending Review</h2>
               <Clock className="h-5 w-5 text-medical-blue" />
             </div>
-            <p className="text-2xl font-bold text-medical-green">12</p>
+            <p className="text-2xl font-bold text-medical-green">
+              {claims.filter(c => c.status === 'Pending' || c.status === 'Under Review').length}
+            </p>
             <p className="text-sm text-muted-foreground">Requires attention</p>
           </Card>
 

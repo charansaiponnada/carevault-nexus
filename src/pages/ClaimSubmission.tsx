@@ -50,17 +50,36 @@ export const ClaimSubmission = () => {
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     setIsSubmitting(true);
     
+    // Generate a unique claim ID
+    const claimId = `CLM-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
+    
+    // Create a new claim object
+    const newClaim = {
+      id: claimId,
+      patient: values.patientName,
+      amount: `$${parseFloat(values.amount).toLocaleString()}`,
+      status: 'Pending',
+      documents: uploadedFiles.length,
+      score: Math.floor(Math.random() * 30) + 60, // Random score between 60-90
+      description: values.description,
+      claimType: values.claimType,
+      date: new Date().toISOString(),
+    };
+    
+    // Store in localStorage
+    const existingClaims = JSON.parse(localStorage.getItem('medbridge_claims') || '[]');
+    localStorage.setItem('medbridge_claims', JSON.stringify([...existingClaims, newClaim]));
+    
     // Simulate processing
     setTimeout(() => {
       setIsSubmitting(false);
       
       toast({
         title: "Claim Submitted Successfully",
-        description: "Your claim has been submitted and is being processed.",
+        description: `Your claim ${claimId} has been submitted and is being processed.`,
       });
       
-      // In a real app, you'd redirect to a claim tracking page
-      // For now, we'll just go back to the dashboard
+      // Navigate to the dashboard
       navigate("/dashboard");
     }, 2000);
   };
