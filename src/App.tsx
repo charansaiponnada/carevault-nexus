@@ -16,6 +16,7 @@ import { Profile } from "./pages/Profile";
 import { Appointments } from "./pages/Appointments";
 import { Login } from "./pages/Login";
 import { ClaimSubmission } from "./pages/ClaimSubmission";
+import { Claims } from "./pages/Claims";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -67,6 +68,14 @@ const App = () => (
                 element={
                   <ProtectedRoute allowedRoles={["insurance"]}>
                     <InsuranceDashboard />
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/claims" 
+                element={
+                  <ProtectedRoute allowedRoles={["insurance"]}>
+                    <Claims />
                   </ProtectedRoute>
                 } 
               />

@@ -3,6 +3,8 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DollarSign, FileCheck, AlertTriangle, Bell, Users } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
 
 export const InsuranceDashboard = () => {
   return (
@@ -48,6 +50,14 @@ export const InsuranceDashboard = () => {
           <p className="text-2xl font-bold text-medical-green">142</p>
           <p className="text-sm text-muted-foreground">Claims this month</p>
         </Card>
+      </div>
+
+      <div className="mb-6">
+        <Link to="/claims">
+          <Button className="bg-medical-blue hover:bg-medical-green transition-colors">
+            Manage All Claims
+          </Button>
+        </Link>
       </div>
 
       <Tabs defaultValue="claims" className="space-y-4">
