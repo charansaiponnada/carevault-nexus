@@ -1,5 +1,5 @@
 
-import { useContext } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RecentActivity } from "@/components/dashboard/RecentActivity";
@@ -7,11 +7,10 @@ import { MedicalRecords } from "@/components/dashboard/MedicalRecords";
 import { RecordsTab } from "@/components/dashboard/RecordsTab";
 import { UpcomingAppointments } from "@/components/appointments/UpcomingAppointments";
 import { RecommendationSystem } from "@/components/dashboard/RecommendationSystem";
-import { AuthContext } from "@/contexts/AuthContext";
 import { Battery, Calendar, FileCheck, Activity } from "lucide-react";
 
 export const Dashboard = () => {
-  const { user } = useContext(AuthContext);
+  const { user } = useAuth();
   // This would ideally come from the user's medical records
   const userCondition = "Diabetes"; // Example condition
   
@@ -113,7 +112,8 @@ export const Dashboard = () => {
         </TabsContent>
         
         <TabsContent value="appointments">
-          <UpcomingAppointments fullView />
+          {/* Removed the fullView prop as it's not defined in the component */}
+          <UpcomingAppointments />
         </TabsContent>
         
         <TabsContent value="records">

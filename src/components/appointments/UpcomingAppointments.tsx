@@ -1,50 +1,57 @@
 
+import React from 'react';
 import { Card } from "@/components/ui/card";
+import { Calendar, Clock, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Clock, MapPin, Phone, Video } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
-export const UpcomingAppointments = () => {
+interface UpcomingAppointmentsProps {
+  fullView?: boolean;
+}
+
+export const UpcomingAppointments: React.FC<UpcomingAppointmentsProps> = ({ fullView = false }) => {
+  const appointments = [
+    { id: 1, doctor: "Dr. Sarah Wilson", date: "Jun 15, 2025", time: "10:00 AM", type: "Checkup", status: "Confirmed" },
+    { id: 2, doctor: "Dr. James Miller", date: "Jun 22, 2025", time: "2:30 PM", type: "Follow-up", status: "Pending" }
+  ];
+
   return (
-    <div className="space-y-4">
-      <Card className="p-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <h3 className="text-lg font-semibold">Dr. Sarah Wilson</h3>
-            <p className="text-sm text-muted-foreground">Cardiologist</p>
-            <div className="flex items-center mt-2 text-medical-blue">
-              <Clock className="h-4 w-4 mr-2" />
-              <span className="text-sm">Tomorrow at 10:00 AM</span>
+    <Card className="p-6 hover:shadow-lg transition-shadow">
+      <div className="flex items-start justify-between mb-4">
+        <h2 className="text-xl font-semibold">Upcoming Appointments</h2>
+        <Calendar className="h-5 w-5 text-medical-blue" />
+      </div>
+      <div className="space-y-4">
+        {appointments.map((appointment) => (
+          <div key={appointment.id} className="flex items-center justify-between border-b pb-2">
+            <div>
+              <p className="font-medium">{appointment.doctor}</p>
+              <div className="flex items-center text-sm text-muted-foreground">
+                <Calendar className="h-3 w-3 mr-1" />
+                {appointment.date}
+                <Clock className="h-3 w-3 ml-2 mr-1" />
+                {appointment.time}
+              </div>
+              <div className="flex items-center mt-1">
+                <Badge variant={appointment.status === "Confirmed" ? "default" : "outline"}>
+                  {appointment.status}
+                </Badge>
+                <span className="text-xs ml-2 text-muted-foreground">{appointment.type}</span>
+              </div>
             </div>
-            <div className="flex items-center mt-1 text-medical-blue">
-              <Video className="h-4 w-4 mr-2" />
-              <span className="text-sm">Video Consultation</span>
-            </div>
+            {fullView && (
+              <Button variant="outline" size="sm">
+                Reschedule
+              </Button>
+            )}
           </div>
-          <Button variant="outline" className="text-medical-blue hover:text-medical-green">
-            Join Call
-          </Button>
-        </div>
-      </Card>
-
-      <Card className="p-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <h3 className="text-lg font-semibold">Dr. Michael Chen</h3>
-            <p className="text-sm text-muted-foreground">General Physician</p>
-            <div className="flex items-center mt-2 text-medical-blue">
-              <Clock className="h-4 w-4 mr-2" />
-              <span className="text-sm">Friday at 2:30 PM</span>
-            </div>
-            <div className="flex items-center mt-1 text-medical-blue">
-              <MapPin className="h-4 w-4 mr-2" />
-              <span className="text-sm">In-person Visit</span>
-            </div>
-          </div>
-          <Button variant="outline" className="text-medical-blue hover:text-medical-green">
-            View Details
-          </Button>
-        </div>
-      </Card>
-    </div>
+        ))}
+      </div>
+      {!fullView && (
+        <Button variant="outline" className="mt-4 w-full text-medical-blue hover:text-medical-green">
+          See All Appointments
+        </Button>
+      )}
+    </Card>
   );
 };
