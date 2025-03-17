@@ -1,5 +1,5 @@
 
-import { Activity, Calendar, FileMedical, FileText } from "lucide-react";
+import { Activity, Calendar, Pill, FileText } from "lucide-react";
 
 type ActivityItem = {
   id: string;
@@ -48,7 +48,7 @@ export const RecentActivity = () => {
       case "record":
         return <FileText className="h-5 w-5 text-green-500" />;
       case "medication":
-        return <FileMedical className="h-5 w-5 text-red-500" />;
+        return <Pill className="h-5 w-5 text-red-500" />;
       case "claim":
         return <Activity className="h-5 w-5 text-purple-500" />;
       default:
