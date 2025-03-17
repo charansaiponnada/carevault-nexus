@@ -4,6 +4,8 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "./contexts/AuthContext";
+import { ProtectedRoute } from "./components/ProtectedRoute";
 import { Header } from "./components/Header";
 import { Dashboard } from "./pages/Dashboard";
 import { DoctorDashboard } from "./pages/DoctorDashboard";
@@ -12,34 +14,104 @@ import { RecordDetails } from "./pages/RecordDetails";
 import { Records } from "./pages/Records";
 import { Profile } from "./pages/Profile";
 import { Appointments } from "./pages/Appointments";
+import { Login } from "./pages/Login";
+import { ClaimSubmission } from "./pages/ClaimSubmission";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <div className="min-h-screen bg-background">
-          <Header />
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
-            <Route path="/insurance-dashboard" element={<InsuranceDashboard />} />
-            <Route path="/records" element={<Records />} />
-            <Route path="/records/:id" element={<RecordDetails />} />
-            <Route path="/appointments" element={<Appointments />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </div>
-      </BrowserRouter>
-    </TooltipProvider>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <div className="min-h-screen bg-background">
+            <Header />
+            <Routes>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/login" element={<Login />} />
+              
+              {/* Patient routes */}
+              <Route 
+                path="/dashboard" 
+                element={
+                  <ProtectedRoute allowedRoles={["patient"]}>
+                    <Dashboard />
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/submit-claim" 
+                element={
+                  <ProtectedRoute allowedRoles={["patient"]}>
+                    <ClaimSubmission />
+                  </ProtectedRoute>
+                } 
+              />
+              
+              {/* Doctor routes */}
+              <Route 
+                path="/doctor-dashboard" 
+                element={
+                  <ProtectedRoute allowedRoles={["doctor"]}>
+                    <DoctorDashboard />
+                  </ProtectedRoute>
+                } 
+              />
+              
+              {/* Insurance routes */}
+              <Route 
+                path="/insurance-dashboard" 
+                element={
+                  <ProtectedRoute allowedRoles={["insurance"]}>
+                    <InsuranceDashboard />
+                  </ProtectedRoute>
+                } 
+              />
+              
+              {/* Shared routes with role-based access */}
+              <Route 
+                path="/records" 
+                element={
+                  <ProtectedRoute>
+                    <Records />
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/records/:id" 
+                element={
+                  <ProtectedRoute>
+                    <RecordDetails />
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/appointments" 
+                element={
+                  <ProtectedRoute>
+                    <Appointments />
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/profile" 
+                element={
+                  <ProtectedRoute>
+                    <Profile />
+                  </ProtectedRoute>
+                } 
+              />
+              
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </div>
+        </BrowserRouter>
+      </TooltipProvider>
+    </AuthProvider>
   </QueryClientProvider>
 );
 
 export default App;
-
