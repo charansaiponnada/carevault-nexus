@@ -1,4 +1,3 @@
-
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -7,6 +6,7 @@ import { FileCheck, FileX, FilePlus, AlertTriangle, Clock } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { ClaimRejectionDialog } from "@/components/insurance/ClaimRejectionDialog";
 
 export const Claims = () => {
   const [claims, setClaims] = useState([
@@ -16,6 +16,9 @@ export const Claims = () => {
     { id: 'CLM-2024-004', patient: 'Emma Davis', amount: '$3,200', status: 'Under Review', documents: 4, score: 67 },
     { id: 'CLM-2024-005', patient: 'Ryan Taylor', amount: '$1,750', status: 'Auto-Approved', documents: 6, score: 91 },
   ]);
+  
+  const [rejectionDialogOpen, setRejectionDialogOpen] = useState(false);
+  const [selectedClaim, setSelectedClaim] = useState<{id: string, patient: string} | null>(null);
 
   const handleApprove = (id: string) => {
     setClaims(
@@ -29,16 +32,19 @@ export const Claims = () => {
     });
   };
 
-  const handleReject = (id: string) => {
-    setClaims(
-      claims.map(claim => 
-        claim.id === id ? { ...claim, status: 'Rejected' } : claim
-      )
-    );
-    toast({
-      title: "Claim Rejected",
-      description: `Claim ${id} has been rejected.`,
-    });
+  const handleReject = (id: string, patient: string) => {
+    setSelectedClaim({id, patient});
+    setRejectionDialogOpen(true);
+  };
+
+  const handleRejectConfirmed = () => {
+    if (selectedClaim) {
+      setClaims(
+        claims.map(claim => 
+          claim.id === selectedClaim.id ? { ...claim, status: 'Rejected' } : claim
+        )
+      );
+    }
   };
 
   const handleRequestInfo = (id: string) => {
@@ -167,7 +173,7 @@ export const Claims = () => {
                           variant="outline" 
                           size="sm"
                           className="text-red-600 border-red-600 hover:bg-red-50"
-                          onClick={() => handleReject(claim.id)}
+                          onClick={() => handleReject(claim.id, claim.patient)}
                         >
                           <FileX className="h-4 w-4 mr-1" />
                           Reject
@@ -235,7 +241,7 @@ export const Claims = () => {
                           variant="outline" 
                           size="sm"
                           className="text-red-600 border-red-600 hover:bg-red-50"
-                          onClick={() => handleReject(claim.id)}
+                          onClick={() => handleReject(claim.id, claim.patient)}
                         >
                           <FileX className="h-4 w-4 mr-1" />
                           Reject
@@ -310,6 +316,18 @@ export const Claims = () => {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {selectedClaim && (
+        <ClaimRejectionDialog
+          isOpen={rejectionDialogOpen}
+          onClose={() => {
+            setRejectionDialogOpen(false);
+            handleRejectConfirmed();
+          }}
+          claimId={selectedClaim.id}
+          patientName={selectedClaim.patient}
+        />
+      )}
     </div>
   );
 };
