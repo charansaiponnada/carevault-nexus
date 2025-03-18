@@ -1,78 +1,221 @@
 
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { toast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { Session, User } from "@supabase/supabase-js";
 
 export type UserRole = "patient" | "doctor" | "insurance";
 
-interface User {
+interface UserProfile {
   id: string;
-  name: string;
+  first_name: string;
+  last_name: string;
   email: string;
   role: UserRole;
 }
 
 interface AuthContextType {
-  user: User | null;
+  user: (UserProfile & { id: string }) | null;
+  session: Session | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string, role: UserRole) => void;
-  logout: () => void;
+  isLoading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  signup: (email: string, password: string, firstName: string, lastName: string, role: UserRole) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextType>({
   user: null,
+  session: null,
   isAuthenticated: false,
-  login: () => {},
-  logout: () => {},
+  isLoading: true,
+  login: async () => {},
+  signup: async () => {},
+  logout: async () => {},
 });
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  
+  const [user, setUser] = useState<(UserProfile & { id: string }) | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+
   useEffect(() => {
-    // Check if user is stored in localStorage
-    const storedUser = localStorage.getItem("medbridge_user");
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-      setIsAuthenticated(true);
-    }
+    // Initial check for session
+    const fetchInitialSession = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        setSession(session);
+        
+        if (session) {
+          const { data: profile, error } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', session.user.id)
+            .single();
+            
+          if (error) {
+            console.error("Error fetching user profile:", error);
+            return;
+          }
+          
+          if (profile) {
+            setUser({
+              ...profile,
+              id: session.user.id,
+            });
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching session:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchInitialSession();
+
+    // Subscribe to auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, newSession) => {
+        setSession(newSession);
+        setIsLoading(true);
+        
+        if (event === "SIGNED_IN" && newSession) {
+          const { data: profile, error } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', newSession.user.id)
+            .single();
+            
+          if (error) {
+            console.error("Error fetching user profile:", error);
+            setIsLoading(false);
+            return;
+          }
+          
+          if (profile) {
+            setUser({
+              ...profile,
+              id: newSession.user.id,
+            });
+          }
+        } else if (event === "SIGNED_OUT") {
+          setUser(null);
+        }
+        
+        setIsLoading(false);
+      }
+    );
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
 
-  const login = (email: string, password: string, role: UserRole) => {
-    // Mock authentication - in a real app, this would validate against a backend
-    // For demo purposes, we'll accept any credentials and set the role
-    
-    const mockUsers: Record<UserRole, User> = {
-      patient: { id: "p1", name: "John Doe", email, role: "patient" },
-      doctor: { id: "d1", name: "Dr. Sarah Wilson", email, role: "doctor" },
-      insurance: { id: "i1", name: "Alex Smith", email, role: "insurance" }
-    };
-    
-    const newUser = mockUsers[role];
-    setUser(newUser);
-    setIsAuthenticated(true);
-    
-    // Store in localStorage for persistence
-    localStorage.setItem("medbridge_user", JSON.stringify(newUser));
-    
-    toast({
-      title: "Login Successful",
-      description: `Welcome, ${newUser.name}!`,
-    });
+  const login = async (email: string, password: string) => {
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) {
+        toast({
+          title: "Login failed",
+          description: error.message,
+          variant: "destructive"
+        });
+        return;
+      }
+
+      toast({
+        title: "Login successful",
+        description: `Welcome back!`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Login failed",
+        description: error.message || "An unexpected error occurred",
+        variant: "destructive"
+      });
+    }
   };
 
-  const logout = () => {
-    setUser(null);
-    setIsAuthenticated(false);
-    localStorage.removeItem("medbridge_user");
-    toast({
-      title: "Logged Out",
-      description: "You have been logged out successfully.",
-    });
+  const signup = async (email: string, password: string, firstName: string, lastName: string, role: UserRole) => {
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            first_name: firstName,
+            last_name: lastName,
+            role
+          }
+        }
+      });
+
+      if (error) {
+        toast({
+          title: "Signup failed",
+          description: error.message,
+          variant: "destructive"
+        });
+        return;
+      }
+
+      toast({
+        title: "Account created",
+        description: "Your account has been created successfully!",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Signup failed",
+        description: error.message || "An unexpected error occurred",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const logout = async () => {
+    try {
+      const { error } = await supabase.auth.signOut();
+      
+      if (error) {
+        toast({
+          title: "Logout failed",
+          description: error.message,
+          variant: "destructive"
+        });
+        return;
+      }
+      
+      setUser(null);
+      setSession(null);
+      
+      toast({
+        title: "Logged Out",
+        description: "You have been logged out successfully.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Logout failed",
+        description: error.message || "An unexpected error occurred",
+        variant: "destructive"
+      });
+    }
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, login, logout }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      session, 
+      isAuthenticated: !!user && !!session, 
+      isLoading,
+      login,
+      signup,
+      logout
+    }}>
       {children}
     </AuthContext.Provider>
   );

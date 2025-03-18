@@ -35,12 +35,12 @@ export const Header = () => {
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2 border rounded-full px-3 py-1">
                 <UserCircle className="h-5 w-5 text-medical-blue" />
-                <span className="text-sm font-medium">{user?.name} ({user?.role})</span>
+                <span className="text-sm font-medium">{user?.first_name} {user?.last_name} ({user?.role})</span>
               </div>
               <Button 
                 variant="outline" 
                 className="text-medical-blue hover:text-medical-green"
-                onClick={logout}
+                onClick={() => logout()}
               >
                 <LogOut className="h-4 w-4 mr-2" />
                 Sign out
@@ -51,7 +51,9 @@ export const Header = () => {
               <Link to="/login">
                 <Button variant="outline" className="text-medical-blue hover:text-medical-green">Log in</Button>
               </Link>
-              <Button className="bg-medical-blue hover:bg-medical-green transition-colors">Sign up</Button>
+              <Link to="/signup">
+                <Button className="bg-medical-blue hover:bg-medical-green transition-colors">Sign up</Button>
+              </Link>
             </>
           )}
         </div>

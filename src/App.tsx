@@ -15,6 +15,7 @@ import { Records } from "./pages/Records";
 import { Profile } from "./pages/Profile";
 import { Appointments } from "./pages/Appointments";
 import { Login } from "./pages/Login";
+import { SignUp } from "./pages/SignUp";
 import { ClaimSubmission } from "./pages/ClaimSubmission";
 import { Claims } from "./pages/Claims";
 import NotFound from "./pages/NotFound";
@@ -33,6 +34,7 @@ const App = () => (
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<SignUp />} />
               
               {/* Patient routes */}
               <Route 

@@ -4,17 +4,15 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { useAuth, UserRole } from "@/contexts/AuthContext";
-import { Navigate, useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { Navigate, useNavigate, Link } from "react-router-dom";
 
 const formSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address" }),
   password: z.string().min(6, { message: "Password must be at least 6 characters long" }),
-  role: z.enum(["patient", "doctor", "insurance"]),
 });
 
 export const Login = () => {
@@ -27,17 +25,13 @@ export const Login = () => {
     defaultValues: {
       email: "",
       password: "",
-      role: "patient",
     },
   });
 
-  const onSubmit = (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
-    setTimeout(() => {
-      login(values.email, values.password, values.role as UserRole);
-      setIsLoading(false);
-      navigate("/dashboard");
-    }, 1000);
+    await login(values.email, values.password);
+    setIsLoading(false);
   };
 
   if (isAuthenticated) {
@@ -84,29 +78,6 @@ export const Login = () => {
                 )}
               />
               
-              <FormField
-                control={form.control}
-                name="role"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Sign in as</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select your role" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="patient">Patient</SelectItem>
-                        <SelectItem value="doctor">Doctor</SelectItem>
-                        <SelectItem value="insurance">Insurance Agent</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
               <Button type="submit" className="w-full bg-medical-blue hover:bg-medical-green" disabled={isLoading}>
                 {isLoading ? "Signing in..." : "Sign in"}
               </Button>
@@ -115,7 +86,7 @@ export const Login = () => {
         </CardContent>
         <CardFooter className="flex justify-center">
           <p className="text-sm text-muted-foreground">
-            Don't have an account? <Button variant="link" className="p-0 h-auto">Sign up</Button>
+            Don't have an account? <Link to="/signup" className="text-medical-blue hover:underline">Sign up</Link>
           </p>
         </CardFooter>
       </Card>
