@@ -60,7 +60,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           
           if (profile) {
             setUser({
-              ...profile,
+              ...profile as UserProfile,
               id: session.user.id,
             });
           }
@@ -95,7 +95,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           
           if (profile) {
             setUser({
-              ...profile,
+              ...profile as UserProfile,
               id: newSession.user.id,
             });
           }

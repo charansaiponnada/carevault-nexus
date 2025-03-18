@@ -17,7 +17,7 @@ export const Dashboard = () => {
   return (
     <div className="container py-8">
       <div className="space-y-2 mb-8">
-        <h1 className="text-4xl font-bold text-medical-blue">Welcome back, {user?.name || "Patient"}</h1>
+        <h1 className="text-4xl font-bold text-medical-blue">Welcome back, {user ? `${user.first_name} ${user.last_name}` : "Patient"}</h1>
         <p className="text-muted-foreground">Here's an overview of your health information and activity.</p>
       </div>
 
