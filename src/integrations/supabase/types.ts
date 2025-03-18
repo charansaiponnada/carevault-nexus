@@ -9,6 +9,131 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      appointments: {
+        Row: {
+          appointment_date: string
+          appointment_time: string
+          appointment_type: string
+          created_at: string
+          doctor_id: string
+          id: string
+          patient_id: string
+          reason: string
+          status: string
+        }
+        Insert: {
+          appointment_date: string
+          appointment_time: string
+          appointment_type: string
+          created_at?: string
+          doctor_id: string
+          id?: string
+          patient_id: string
+          reason: string
+          status?: string
+        }
+        Update: {
+          appointment_date?: string
+          appointment_time?: string
+          appointment_type?: string
+          created_at?: string
+          doctor_id?: string
+          id?: string
+          patient_id?: string
+          reason?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "doctors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      doctors: {
+        Row: {
+          available_for_video: boolean
+          available_in_person: boolean
+          first_name: string
+          id: string
+          insurance_accepted: string[]
+          last_name: string
+          rating: number
+          specialization: string
+        }
+        Insert: {
+          available_for_video?: boolean
+          available_in_person?: boolean
+          first_name: string
+          id?: string
+          insurance_accepted?: string[]
+          last_name: string
+          rating?: number
+          specialization: string
+        }
+        Update: {
+          available_for_video?: boolean
+          available_in_person?: boolean
+          first_name?: string
+          id?: string
+          insurance_accepted?: string[]
+          last_name?: string
+          rating?: number
+          specialization?: string
+        }
+        Relationships: []
+      }
+      insurance_applications: {
+        Row: {
+          coverage_amount: number
+          created_at: string
+          document_names: string[]
+          document_paths: string[]
+          has_prior_conditions: boolean
+          id: string
+          insurance_type: string
+          medical_history: string | null
+          occupation: string
+          prior_conditions_details: string | null
+          smoker: boolean
+          status: string
+          user_id: string
+        }
+        Insert: {
+          coverage_amount: number
+          created_at?: string
+          document_names?: string[]
+          document_paths?: string[]
+          has_prior_conditions?: boolean
+          id?: string
+          insurance_type: string
+          medical_history?: string | null
+          occupation: string
+          prior_conditions_details?: string | null
+          smoker?: boolean
+          status?: string
+          user_id: string
+        }
+        Update: {
+          coverage_amount?: number
+          created_at?: string
+          document_names?: string[]
+          document_paths?: string[]
+          has_prior_conditions?: boolean
+          id?: string
+          insurance_type?: string
+          medical_history?: string | null
+          occupation?: string
+          prior_conditions_details?: string | null
+          smoker?: boolean
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           email: string

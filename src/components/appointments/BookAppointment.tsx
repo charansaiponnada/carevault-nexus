@@ -24,15 +24,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-
-interface Doctor {
-  id: string;
-  first_name: string;
-  last_name: string;
-  specialization: string;
-  available_for_video: boolean;
-  available_in_person: boolean;
-}
+import { Doctor } from "@/components/DoctorSearch";
 
 interface BookAppointmentProps {
   doctor: Doctor;

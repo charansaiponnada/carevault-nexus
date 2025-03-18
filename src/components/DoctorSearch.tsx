@@ -6,7 +6,18 @@ import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/ui/use-toast";
 
-export const DoctorSearch = ({ onResultsFound }: { onResultsFound: (doctors: any[]) => void }) => {
+export interface Doctor {
+  id: string;
+  first_name: string;
+  last_name: string;
+  specialization: string;
+  insurance_accepted: string[];
+  rating: number;
+  available_for_video: boolean;
+  available_in_person: boolean;
+}
+
+export const DoctorSearch = ({ onResultsFound }: { onResultsFound: (doctors: Doctor[]) => void }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const { toast } = useToast();
@@ -38,7 +49,7 @@ export const DoctorSearch = ({ onResultsFound }: { onResultsFound: (doctors: any
         `)
         .or(
           keywords.map(keyword => 
-            `specialization.ilike.%${keyword}%,insurance_accepted.ilike.%${keyword}%`
+            `specialization.ilike.%${keyword}%,insurance_accepted.cs.{${keyword}}`
           ).join(',')
         );
       

@@ -14,20 +14,20 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { DoctorSearch } from "@/components/DoctorSearch";
+import { DoctorSearch, Doctor } from "@/components/DoctorSearch";
 import { BookAppointment } from "@/components/appointments/BookAppointment";
 
 export const Appointments = () => {
   const [date, setDate] = useState<Date>();
-  const [doctors, setDoctors] = useState<any[]>([]);
-  const [selectedDoctor, setSelectedDoctor] = useState<any>(null);
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
 
-  const handleSearchResults = (results: any[]) => {
+  const handleSearchResults = (results: Doctor[]) => {
     setDoctors(results);
   };
 
-  const openBookingDialog = (doctor: any) => {
+  const openBookingDialog = (doctor: Doctor) => {
     setSelectedDoctor(doctor);
     setBookingOpen(true);
   };
@@ -91,16 +91,10 @@ export const Appointments = () => {
               </div>
             </Card>
             
-            {doctors.length > 0 ? (
-              <DoctorsList 
-                doctors={doctors} 
-                onBookAppointment={openBookingDialog} 
-              />
-            ) : (
-              <DoctorsList 
-                onBookAppointment={openBookingDialog} 
-              />
-            )}
+            <DoctorsList 
+              doctors={doctors} 
+              onBookAppointment={openBookingDialog} 
+            />
           </div>
         </TabsContent>
       </Tabs>
