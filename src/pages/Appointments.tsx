@@ -14,9 +14,23 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { DoctorSearch } from "@/components/DoctorSearch";
+import { BookAppointment } from "@/components/appointments/BookAppointment";
 
 export const Appointments = () => {
   const [date, setDate] = useState<Date>();
+  const [doctors, setDoctors] = useState<any[]>([]);
+  const [selectedDoctor, setSelectedDoctor] = useState<any>(null);
+  const [bookingOpen, setBookingOpen] = useState(false);
+
+  const handleSearchResults = (results: any[]) => {
+    setDoctors(results);
+  };
+
+  const openBookingDialog = (doctor: any) => {
+    setSelectedDoctor(doctor);
+    setBookingOpen(true);
+  };
 
   return (
     <div className="container py-8">
@@ -32,10 +46,15 @@ export const Appointments = () => {
         </TabsList>
 
         <TabsContent value="upcoming" className="space-y-4">
-          <UpcomingAppointments />
+          <UpcomingAppointments fullView={true} />
         </TabsContent>
 
         <TabsContent value="schedule" className="space-y-4">
+          <Card className="p-6">
+            <h2 className="text-xl font-semibold mb-4">Find a Doctor</h2>
+            <DoctorSearch onResultsFound={handleSearchResults} />
+          </Card>
+          
           <div className="grid md:grid-cols-2 gap-6">
             <Card className="p-6">
               <h2 className="text-xl font-semibold mb-4">Select Date & Time</h2>
@@ -59,16 +78,43 @@ export const Appointments = () => {
                       selected={date}
                       onSelect={setDate}
                       initialFocus
-                      className="rounded-md border"
+                      disabled={(date) => {
+                        // Disable past dates and weekends
+                        const now = new Date();
+                        now.setHours(0, 0, 0, 0);
+                        const day = date.getDay();
+                        return date < now || day === 0 || day === 6;
+                      }}
                     />
                   </PopoverContent>
                 </Popover>
               </div>
             </Card>
-            <DoctorsList />
+            
+            {doctors.length > 0 ? (
+              <DoctorsList 
+                doctors={doctors} 
+                onBookAppointment={openBookingDialog} 
+              />
+            ) : (
+              <DoctorsList 
+                onBookAppointment={openBookingDialog} 
+              />
+            )}
           </div>
         </TabsContent>
       </Tabs>
+      
+      {selectedDoctor && (
+        <BookAppointment 
+          doctor={selectedDoctor} 
+          isOpen={bookingOpen} 
+          onClose={() => {
+            setBookingOpen(false);
+            setSelectedDoctor(null);
+          }} 
+        />
+      )}
     </div>
   );
 };
