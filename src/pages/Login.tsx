@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { useAuth } from "@/contexts/AuthContext";
 import { Navigate, useNavigate, Link } from "react-router-dom";
+import { toast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address" }),
@@ -26,14 +27,32 @@ export const Login = () => {
       email: "",
       password: "",
     },
+    mode: "onChange", // Validate fields on change for faster feedback
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    if (isLoading) return; // Prevent multiple submissions
+    
     setIsLoading(true);
-    await login(values.email, values.password);
-    setIsLoading(false);
+    try {
+      // Show immediate feedback
+      toast({
+        title: "Logging in...",
+        description: "Please wait while we authenticate you.",
+      });
+      
+      await login(values.email, values.password);
+      
+      // Navigate is handled by AuthContext's isAuthenticated redirect
+    } catch (error) {
+      console.error("Login error:", error);
+      // Error handling is done in the login function in AuthContext
+    } finally {
+      setIsLoading(false);
+    }
   };
 
+  // Redirect authenticated users immediately
   if (isAuthenticated) {
     return <Navigate to="/dashboard" />;
   }
@@ -57,7 +76,12 @@ export const Login = () => {
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="john@example.com" {...field} />
+                      <Input 
+                        placeholder="john@example.com" 
+                        {...field} 
+                        autoComplete="email"
+                        disabled={isLoading}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -71,14 +95,24 @@ export const Login = () => {
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="******" {...field} />
+                      <Input 
+                        type="password" 
+                        placeholder="******" 
+                        {...field} 
+                        autoComplete="current-password"
+                        disabled={isLoading}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               
-              <Button type="submit" className="w-full bg-medical-blue hover:bg-medical-green" disabled={isLoading}>
+              <Button 
+                type="submit" 
+                className="w-full bg-medical-blue hover:bg-medical-green transition-colors duration-200" 
+                disabled={isLoading}
+              >
                 {isLoading ? "Signing in..." : "Sign in"}
               </Button>
             </form>
