@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -12,21 +12,22 @@ import { AgentPatientMappings } from '@/components/insurance/AgentPatientMapping
 
 export const Claims = () => {
   const { user } = useAuth();
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isInsuranceRole, setIsInsuranceRole] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
+  const [selectedClaimId, setSelectedClaimId] = useState<string | null>(null);
 
-  // For demo purposes, let's assume insurance role users can access the mappings
-  // In a real app, you would have a more refined role/permission system
-  const checkAdminAccess = () => {
-    // Check if user has insurance role which should manage mappings
+  // Check if user has insurance role which should manage mappings
+  useEffect(() => {
     if (user && user.role === 'insurance') {
-      setIsAdmin(true);
-      return true;
+      setIsInsuranceRole(true);
+    } else {
+      setIsInsuranceRole(false);
     }
-    
-    // For demo purposes, always allow access
-    setIsAdmin(true);
-    return true;
+  }, [user]);
+
+  const handleShowDetails = (claimId: string) => {
+    setSelectedClaimId(claimId);
+    setShowDialog(true);
   };
 
   return (
@@ -41,7 +42,7 @@ export const Claims = () => {
       <Tabs defaultValue="claims" className="space-y-4">
         <TabsList>
           <TabsTrigger value="claims">Claims List</TabsTrigger>
-          {checkAdminAccess() && <TabsTrigger value="mappings">Agent-Patient Mappings</TabsTrigger>}
+          {isInsuranceRole && <TabsTrigger value="mappings">Agent-Patient Mappings</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="claims" className="space-y-4">
@@ -73,7 +74,7 @@ export const Claims = () => {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Button variant="outline" size="sm" onClick={() => setShowDialog(true)}>
+                      <Button variant="outline" size="sm" onClick={() => handleShowDetails('CL001')}>
                         Review
                       </Button>
                     </TableCell>
@@ -89,7 +90,7 @@ export const Claims = () => {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Button variant="outline" size="sm" onClick={() => setShowDialog(true)}>
+                      <Button variant="outline" size="sm" onClick={() => handleShowDetails('CL002')}>
                         Details
                       </Button>
                     </TableCell>
@@ -105,7 +106,7 @@ export const Claims = () => {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Button variant="outline" size="sm" onClick={() => setShowDialog(true)}>
+                      <Button variant="outline" size="sm" onClick={() => handleShowDetails('CL003')}>
                         Details
                       </Button>
                     </TableCell>
@@ -122,7 +123,7 @@ export const Claims = () => {
           </div>
         </TabsContent>
 
-        {isAdmin && (
+        {isInsuranceRole && (
           <TabsContent value="mappings">
             <AgentPatientMappings />
           </TabsContent>
@@ -139,7 +140,7 @@ export const Claims = () => {
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <h4 className="font-medium">Claim ID: CL001</h4>
+              <h4 className="font-medium">Claim ID: {selectedClaimId}</h4>
               <p className="text-sm text-muted-foreground">Submitted on May 12, 2024</p>
             </div>
             <div className="grid grid-cols-2 gap-4">
