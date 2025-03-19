@@ -43,6 +43,7 @@ export const Claims = () => {
   const { data: claims, isLoading } = useQuery({
     queryKey: ['claims'],
     queryFn: async () => {
+      // First query the insurance_claims table
       const { data, error } = await supabase
         .from('insurance_claims')
         .select(`
@@ -53,22 +54,38 @@ export const Claims = () => {
           service_date,
           diagnosis,
           insurance_provider,
-          patients:profiles!insurance_claims_patient_id_fkey(first_name, last_name)
+          patient_id
         `)
         .order('submission_date', { ascending: false });
       
       if (error) throw error;
       
-      return data.map(claim => ({
-        id: claim.id,
-        patient_name: `${claim.patients.first_name} ${claim.patients.last_name}`,
-        submission_date: new Date(claim.submission_date).toLocaleDateString(),
-        amount: claim.amount,
-        status: claim.status,
-        diagnosis: claim.diagnosis,
-        service_date: new Date(claim.service_date).toLocaleDateString(),
-        insurance_provider: claim.insurance_provider
+      // Then get patient names from profiles table
+      const claimsWithPatientNames = await Promise.all(data.map(async (claim) => {
+        const { data: patientData, error: patientError } = await supabase
+          .from('profiles')
+          .select('first_name, last_name')
+          .eq('id', claim.patient_id)
+          .single();
+        
+        if (patientError || !patientData) {
+          return {
+            ...claim,
+            patient_name: 'Unknown Patient',
+            submission_date: new Date(claim.submission_date).toLocaleDateString(),
+            service_date: new Date(claim.service_date).toLocaleDateString()
+          };
+        }
+        
+        return {
+          ...claim,
+          patient_name: `${patientData.first_name} ${patientData.last_name}`,
+          submission_date: new Date(claim.submission_date).toLocaleDateString(),
+          service_date: new Date(claim.service_date).toLocaleDateString()
+        };
       }));
+      
+      return claimsWithPatientNames;
     },
     enabled: !!user // Only run query when user is authenticated
   });

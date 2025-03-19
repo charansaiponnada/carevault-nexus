@@ -181,6 +181,39 @@ export type Database = {
           },
         ]
       }
+      insurance_claims: {
+        Row: {
+          amount: number
+          diagnosis: string
+          id: string
+          insurance_provider: string
+          patient_id: string
+          service_date: string
+          status: string
+          submission_date: string
+        }
+        Insert: {
+          amount: number
+          diagnosis: string
+          id?: string
+          insurance_provider: string
+          patient_id: string
+          service_date: string
+          status?: string
+          submission_date?: string
+        }
+        Update: {
+          amount?: number
+          diagnosis?: string
+          id?: string
+          insurance_provider?: string
+          patient_id?: string
+          service_date?: string
+          status?: string
+          submission_date?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           company_name: string | null
