@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -14,11 +15,11 @@ export const Claims = () => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
 
-  // For demo purposes, let's assume there's an admin role that can access the mappings
-  // In a real app, you would check the user's role from the database
+  // For demo purposes, let's assume insurance role users can access the mappings
+  // In a real app, you would have a more refined role/permission system
   const checkAdminAccess = () => {
-    // This is just a placeholder - in a real app, you would check the user's role
-    if (user && user.role === 'admin') {
+    // Check if user has insurance role which should manage mappings
+    if (user && user.role === 'insurance') {
       setIsAdmin(true);
       return true;
     }
