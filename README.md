@@ -1,3 +1,4 @@
+
 # Welcome to your Lovable project
 
 ## Project info
@@ -50,6 +51,16 @@ npm run dev
 - Click on "New codespace" to launch a new Codespace environment.
 - Edit files directly within the Codespace and commit and push your changes once you're done.
 
+## Test User Credentials
+
+For testing purposes, you can use the following demo accounts:
+
+| Role            | Email                   | Password  |
+|-----------------|-------------------------|-----------|
+| Doctor          | doctor.sharma@gmail.com | abcd@123  |
+| Patient         | patient.patel@gmail.com | abcd@123  |
+| Insurance Agent | agent.singh@gmail.com   | abcd@123  |
+
 ## What technologies are used for this project?
 
 This project is built with .
@@ -67,3 +78,4 @@ Simply open [Lovable](https://lovable.dev/projects/10f6a0fc-25b5-4b12-972a-75ef7
 ## I want to use a custom domain - is that possible?
 
 We don't support custom domains (yet). If you want to deploy your project under your own domain then we recommend using Netlify. Visit our docs for more details: [Custom domains](https://docs.lovable.dev/tips-tricks/custom-domain/)
+

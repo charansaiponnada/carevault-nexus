@@ -9,12 +9,26 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { AgentPatientMappings } from '@/components/insurance/AgentPatientMappings';
+import { supabase } from '@/integrations/supabase/client';
+import { useQuery } from '@tanstack/react-query';
+
+type Claim = {
+  id: string;
+  patient_name: string;
+  submission_date: string;
+  amount: number;
+  status: string;
+  diagnosis: string;
+  service_date: string;
+  insurance_provider: string;
+};
 
 export const Claims = () => {
   const { user } = useAuth();
   const [isInsuranceRole, setIsInsuranceRole] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
   const [selectedClaimId, setSelectedClaimId] = useState<string | null>(null);
+  const [selectedClaim, setSelectedClaim] = useState<Claim | null>(null);
 
   // Check if user has insurance role which should manage mappings
   useEffect(() => {
@@ -25,7 +39,43 @@ export const Claims = () => {
     }
   }, [user]);
 
+  // Fetch insurance claims from Supabase
+  const { data: claims, isLoading } = useQuery({
+    queryKey: ['claims'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('insurance_claims')
+        .select(`
+          id, 
+          amount, 
+          status, 
+          submission_date,
+          service_date,
+          diagnosis,
+          insurance_provider,
+          patients:profiles!insurance_claims_patient_id_fkey(first_name, last_name)
+        `)
+        .order('submission_date', { ascending: false });
+      
+      if (error) throw error;
+      
+      return data.map(claim => ({
+        id: claim.id,
+        patient_name: `${claim.patients.first_name} ${claim.patients.last_name}`,
+        submission_date: new Date(claim.submission_date).toLocaleDateString(),
+        amount: claim.amount,
+        status: claim.status,
+        diagnosis: claim.diagnosis,
+        service_date: new Date(claim.service_date).toLocaleDateString(),
+        insurance_provider: claim.insurance_provider
+      }));
+    },
+    enabled: !!user // Only run query when user is authenticated
+  });
+
   const handleShowDetails = (claimId: string) => {
+    const claim = claims?.find(c => c.id === claimId) || null;
+    setSelectedClaim(claim);
     setSelectedClaimId(claimId);
     setShowDialog(true);
   };
@@ -51,68 +101,50 @@ export const Claims = () => {
               <CardTitle>All Claims</CardTitle>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>ID</TableHead>
-                    <TableHead>Patient</TableHead>
-                    <TableHead>Submission Date</TableHead>
-                    <TableHead>Amount</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow>
-                    <TableCell>CL001</TableCell>
-                    <TableCell>John Doe</TableCell>
-                    <TableCell>May 12, 2024</TableCell>
-                    <TableCell>$500</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="bg-amber-100 text-amber-800">
-                        Pending
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Button variant="outline" size="sm" onClick={() => handleShowDetails('CL001')}>
-                        Review
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>CL002</TableCell>
-                    <TableCell>Jane Smith</TableCell>
-                    <TableCell>May 10, 2024</TableCell>
-                    <TableCell>$1,200</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="bg-green-100 text-green-800">
-                        Approved
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Button variant="outline" size="sm" onClick={() => handleShowDetails('CL002')}>
-                        Details
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>CL003</TableCell>
-                    <TableCell>Robert Johnson</TableCell>
-                    <TableCell>May 9, 2024</TableCell>
-                    <TableCell>$750</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="bg-red-100 text-red-800">
-                        Rejected
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Button variant="outline" size="sm" onClick={() => handleShowDetails('CL003')}>
-                        Details
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
+              {isLoading ? (
+                <div className="text-center py-4">Loading claims...</div>
+              ) : claims && claims.length > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>ID</TableHead>
+                      <TableHead>Patient</TableHead>
+                      <TableHead>Submission Date</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {claims.map(claim => (
+                      <TableRow key={claim.id}>
+                        <TableCell>{claim.id.substring(0, 8)}...</TableCell>
+                        <TableCell>{claim.patient_name}</TableCell>
+                        <TableCell>{claim.submission_date}</TableCell>
+                        <TableCell>${claim.amount}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className={
+                            claim.status === 'Approved' ? "bg-green-100 text-green-800" : 
+                            claim.status === 'Rejected' ? "bg-red-100 text-red-800" : 
+                            "bg-amber-100 text-amber-800"
+                          }>
+                            {claim.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Button variant="outline" size="sm" onClick={() => handleShowDetails(claim.id)}>
+                            {claim.status === 'Pending' ? 'Review' : 'Details'}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <div className="text-center py-4 text-muted-foreground">
+                  No claims found. Submit a new claim using the button below.
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -135,43 +167,49 @@ export const Claims = () => {
           <DialogHeader>
             <DialogTitle>Claim Details</DialogTitle>
             <DialogDescription>
-              This is a placeholder for claim details. In a real app, this would show the full claim information.
+              Full information about the selected claim
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <h4 className="font-medium">Claim ID: {selectedClaimId}</h4>
-              <p className="text-sm text-muted-foreground">Submitted on May 12, 2024</p>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
+          {selectedClaim ? (
+            <div className="space-y-4">
               <div>
-                <p className="text-sm font-medium">Patient:</p>
-                <p className="text-sm">John Doe</p>
+                <h4 className="font-medium">Claim ID: {selectedClaim.id.substring(0, 8)}...</h4>
+                <p className="text-sm text-muted-foreground">Submitted on {selectedClaim.submission_date}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm font-medium">Patient:</p>
+                  <p className="text-sm">{selectedClaim.patient_name}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Insurance Provider:</p>
+                  <p className="text-sm">{selectedClaim.insurance_provider}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Service Date:</p>
+                  <p className="text-sm">{selectedClaim.service_date}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Amount:</p>
+                  <p className="text-sm">${selectedClaim.amount.toFixed(2)}</p>
+                </div>
               </div>
               <div>
-                <p className="text-sm font-medium">Insurance Provider:</p>
-                <p className="text-sm">MediCare Plus</p>
+                <p className="text-sm font-medium">Diagnosis:</p>
+                <p className="text-sm">{selectedClaim.diagnosis}</p>
               </div>
-              <div>
-                <p className="text-sm font-medium">Service Date:</p>
-                <p className="text-sm">May 5, 2024</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium">Amount:</p>
-                <p className="text-sm">$500.00</p>
+              <div className="flex justify-end gap-2 mt-4">
+                <Button variant="outline" onClick={() => setShowDialog(false)}>
+                  Close
+                </Button>
+                {selectedClaim.status === 'Pending' && (
+                  <Button>Update Status</Button>
+                )}
               </div>
             </div>
-            <div>
-              <p className="text-sm font-medium">Diagnosis:</p>
-              <p className="text-sm">General consultation and blood test</p>
-            </div>
-            <div className="flex justify-end gap-2 mt-4">
-              <Button variant="outline" onClick={() => setShowDialog(false)}>
-                Close
-              </Button>
-              <Button>Update Status</Button>
-            </div>
-          </div>
+          ) : (
+            <div className="text-center py-4">Loading claim details...</div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
