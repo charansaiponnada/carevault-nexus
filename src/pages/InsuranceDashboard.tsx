@@ -5,8 +5,117 @@ import { DollarSign, FileCheck, AlertTriangle, Bell, Users } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
+
+// Define types for the dashboard data
+type Claim = {
+  id: string;
+  patient: string;
+  amount: string;
+  status: string;
+  isNew?: boolean;
+};
 
 export const InsuranceDashboard = () => {
+  const [claims, setClaims] = useState<Claim[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [newClaimsCount, setNewClaimsCount] = useState(0);
+
+  useEffect(() => {
+    // Fetch all insurance applications
+    const fetchClaims = async () => {
+      try {
+        setLoading(true);
+        const { data, error } = await supabase
+          .from("insurance_applications")
+          .select("id, status, coverage_amount, created_at, user_id")
+          .order("created_at", { ascending: false });
+        
+        if (error) {
+          throw error;
+        }
+
+        // Calculate which claims are new (less than 24 hours old)
+        const now = new Date();
+        const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+        
+        // Transform the data and mark new claims
+        const processedClaims = await Promise.all(
+          (data || []).map(async (claim) => {
+            // Get patient info
+            const { data: userData } = await supabase
+              .from("profiles")
+              .select("first_name, last_name")
+              .eq("id", claim.user_id)
+              .single();
+            
+            const patientName = userData ? 
+              `${userData.first_name} ${userData.last_name}` : 
+              "Unknown Patient";
+
+            const createdAt = new Date(claim.created_at);
+            const isNew = createdAt > oneDayAgo;
+            
+            return {
+              id: claim.id,
+              patient: patientName,
+              amount: `$${claim.coverage_amount.toLocaleString()}`,
+              status: claim.status,
+              isNew: isNew
+            };
+          })
+        );
+
+        setClaims(processedClaims);
+        const newClaims = processedClaims.filter(claim => claim.isNew);
+        setNewClaimsCount(newClaims.length);
+        
+        // Show toast notification if there are new claims
+        if (newClaims.length > 0) {
+          toast({
+            title: "New Claims Alert",
+            description: `You have ${newClaims.length} new insurance claims to review`,
+          });
+        }
+      } catch (error) {
+        console.error("Error fetching claims:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchClaims();
+
+    // Set up real-time subscription for new claims
+    const channel = supabase
+      .channel('insurance_changes')
+      .on('postgres_changes', 
+        { 
+          event: 'INSERT', 
+          schema: 'public', 
+          table: 'insurance_applications' 
+        },
+        (payload) => {
+          toast({
+            title: "New Claim Received",
+            description: "A new insurance claim has been submitted.",
+            variant: "default",
+          });
+          
+          // Refresh claims data
+          fetchClaims();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
   return (
     <div className="container py-8">
       <div className="space-y-2 mb-8">
@@ -24,13 +133,22 @@ export const InsuranceDashboard = () => {
           <p className="text-sm text-muted-foreground">Claims in process</p>
         </Card>
 
-        <Card className="p-6 hover:shadow-lg transition-shadow">
+        <Card className={`p-6 hover:shadow-lg transition-shadow ${newClaimsCount > 0 ? 'border-2 border-red-500' : ''}`}>
           <div className="flex items-start justify-between mb-4">
-            <h2 className="text-xl font-semibold">Pending Review</h2>
-            <AlertTriangle className="h-5 w-5 text-medical-blue" />
+            <div className="flex items-center gap-2">
+              <h2 className="text-xl font-semibold">Pending Review</h2>
+              {newClaimsCount > 0 && (
+                <Badge className="bg-red-500 animate-pulse">New</Badge>
+              )}
+            </div>
+            <AlertTriangle className={`h-5 w-5 ${newClaimsCount > 0 ? 'text-red-500' : 'text-medical-blue'}`} />
           </div>
-          <p className="text-2xl font-bold text-medical-green">12</p>
-          <p className="text-sm text-muted-foreground">Claims to review</p>
+          <p className="text-2xl font-bold text-medical-green">
+            {loading ? "..." : 12 + newClaimsCount}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Claims to review {newClaimsCount > 0 && `(${newClaimsCount} new)`}
+          </p>
         </Card>
 
         <Card className="p-6 hover:shadow-lg transition-shadow">
@@ -79,6 +197,27 @@ export const InsuranceDashboard = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center">Loading claims...</TableCell>
+                  </TableRow>
+                ) : claims.length > 0 ? (
+                  claims.slice(0, 2).map((claim) => (
+                    <TableRow key={claim.id} className={claim.isNew ? 'bg-amber-50' : ''}>
+                      <TableCell className="font-medium flex items-center gap-2">
+                        {claim.patient}
+                        {claim.isNew && <Badge className="bg-red-500">New</Badge>}
+                      </TableCell>
+                      <TableCell>{claim.id.substring(0, 8)}</TableCell>
+                      <TableCell>{claim.amount}</TableCell>
+                      <TableCell>{claim.status}</TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center">No claims found</TableCell>
+                  </TableRow>
+                )}
                 <TableRow>
                   <TableCell>Robert Brown</TableCell>
                   <TableCell>CLM-2024-001</TableCell>
@@ -128,6 +267,17 @@ export const InsuranceDashboard = () => {
         <TabsContent value="notifications" className="space-y-4">
           <Card className="p-6">
             <div className="space-y-4">
+              {newClaimsCount > 0 && (
+                <div className="flex items-start gap-4 p-4 bg-amber-50 border-l-4 border-red-500 rounded-lg animate-pulse">
+                  <AlertTriangle className="h-5 w-5 text-red-500 mt-1" />
+                  <div>
+                    <p className="font-medium">New Claims Alert!</p>
+                    <p className="text-sm text-muted-foreground">
+                      {newClaimsCount} new insurance claims require your immediate review
+                    </p>
+                  </div>
+                </div>
+              )}
               <div className="flex items-start gap-4 p-4 bg-muted/50 rounded-lg">
                 <Bell className="h-5 w-5 text-medical-blue mt-1" />
                 <div>
