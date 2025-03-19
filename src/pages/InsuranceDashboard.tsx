@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 // Define types for the dashboard data
 type Claim = {
@@ -17,21 +18,49 @@ type Claim = {
   amount: string;
   status: string;
   isNew?: boolean;
+  patient_id?: string;
 };
 
 export const InsuranceDashboard = () => {
   const [claims, setClaims] = useState<Claim[]>([]);
   const [loading, setLoading] = useState(true);
   const [newClaimsCount, setNewClaimsCount] = useState(0);
+  const { user } = useAuth();
 
   useEffect(() => {
-    // Fetch all insurance applications
+    // Only fetch claims if we have a logged-in user
+    if (!user) return;
+
+    // Fetch all insurance applications for patients mapped to this agent
     const fetchClaims = async () => {
       try {
         setLoading(true);
+        
+        // Get all patients mapped to this insurance agent
+        const { data: mappings, error: mappingError } = await supabase
+          .from("agent_patient_mapping")
+          .select("patient_id")
+          .eq("agent_id", user.id);
+        
+        if (mappingError) {
+          throw mappingError;
+        }
+
+        // If no mappings found, show empty state
+        if (!mappings || mappings.length === 0) {
+          setClaims([]);
+          setLoading(false);
+          return;
+        }
+
+        // Extract patient IDs from mappings
+        const patientIds = mappings.map(mapping => mapping.patient_id);
+
+        // Fetch insurance applications for these patients
         const { data, error } = await supabase
           .from("insurance_applications")
           .select("id, status, coverage_amount, created_at, user_id")
+          .in("user_id", patientIds)
           .order("created_at", { ascending: false });
         
         if (error) {
@@ -62,6 +91,7 @@ export const InsuranceDashboard = () => {
             return {
               id: claim.id,
               patient: patientName,
+              patient_id: claim.user_id,
               amount: `$${claim.coverage_amount.toLocaleString()}`,
               status: claim.status,
               isNew: isNew
@@ -114,7 +144,7 @@ export const InsuranceDashboard = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [user]);
 
   return (
     <div className="container py-8">
@@ -129,7 +159,9 @@ export const InsuranceDashboard = () => {
             <h2 className="text-xl font-semibold">Active Claims</h2>
             <FileCheck className="h-5 w-5 text-medical-blue" />
           </div>
-          <p className="text-2xl font-bold text-medical-green">24</p>
+          <p className="text-2xl font-bold text-medical-green">
+            {loading ? "..." : claims.filter(c => c.status === "In Process").length}
+          </p>
           <p className="text-sm text-muted-foreground">Claims in process</p>
         </Card>
 
@@ -144,7 +176,7 @@ export const InsuranceDashboard = () => {
             <AlertTriangle className={`h-5 w-5 ${newClaimsCount > 0 ? 'text-red-500' : 'text-medical-blue'}`} />
           </div>
           <p className="text-2xl font-bold text-medical-green">
-            {loading ? "..." : 12 + newClaimsCount}
+            {loading ? "..." : claims.filter(c => c.status === "Pending").length}
           </p>
           <p className="text-sm text-muted-foreground">
             Claims to review {newClaimsCount > 0 && `(${newClaimsCount} new)`}
@@ -153,11 +185,13 @@ export const InsuranceDashboard = () => {
 
         <Card className="p-6 hover:shadow-lg transition-shadow">
           <div className="flex items-start justify-between mb-4">
-            <h2 className="text-xl font-semibold">Active Policies</h2>
+            <h2 className="text-xl font-semibold">Assigned Patients</h2>
             <Users className="h-5 w-5 text-medical-blue" />
           </div>
-          <p className="text-2xl font-bold text-medical-green">890</p>
-          <p className="text-sm text-muted-foreground">Current month</p>
+          <p className="text-2xl font-bold text-medical-green">
+            {loading ? "..." : new Set(claims.map(c => c.patient_id)).size}
+          </p>
+          <p className="text-sm text-muted-foreground">Under your management</p>
         </Card>
 
         <Card className="p-6 hover:shadow-lg transition-shadow">
@@ -165,7 +199,9 @@ export const InsuranceDashboard = () => {
             <h2 className="text-xl font-semibold">Total Processed</h2>
             <DollarSign className="h-5 w-5 text-medical-blue" />
           </div>
-          <p className="text-2xl font-bold text-medical-green">142</p>
+          <p className="text-2xl font-bold text-medical-green">
+            {loading ? "..." : claims.filter(c => c.status === "Approved" || c.status === "Rejected").length}
+          </p>
           <p className="text-sm text-muted-foreground">Claims this month</p>
         </Card>
       </div>
@@ -182,6 +218,7 @@ export const InsuranceDashboard = () => {
         <TabsList>
           <TabsTrigger value="claims">Claim Requests</TabsTrigger>
           <TabsTrigger value="policies">Policy Management</TabsTrigger>
+          <TabsTrigger value="patients">My Patients</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
         </TabsList>
 
@@ -202,7 +239,7 @@ export const InsuranceDashboard = () => {
                     <TableCell colSpan={4} className="text-center">Loading claims...</TableCell>
                   </TableRow>
                 ) : claims.length > 0 ? (
-                  claims.slice(0, 2).map((claim) => (
+                  claims.slice(0, 5).map((claim) => (
                     <TableRow key={claim.id} className={claim.isNew ? 'bg-amber-50' : ''}>
                       <TableCell className="font-medium flex items-center gap-2">
                         {claim.patient}
@@ -215,21 +252,11 @@ export const InsuranceDashboard = () => {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center">No claims found</TableCell>
+                    <TableCell colSpan={4} className="text-center">
+                      No claims found. You may need to map patients to your account.
+                    </TableCell>
                   </TableRow>
                 )}
-                <TableRow>
-                  <TableCell>Robert Brown</TableCell>
-                  <TableCell>CLM-2024-001</TableCell>
-                  <TableCell>$1,500</TableCell>
-                  <TableCell>Pending Review</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell>Lisa Wilson</TableCell>
-                  <TableCell>CLM-2024-002</TableCell>
-                  <TableCell>$2,800</TableCell>
-                  <TableCell>Approved</TableCell>
-                </TableRow>
               </TableBody>
             </Table>
           </Card>
@@ -264,6 +291,53 @@ export const InsuranceDashboard = () => {
           </Card>
         </TabsContent>
 
+        <TabsContent value="patients" className="space-y-4">
+          <Card className="p-6">
+            <div className="mb-4">
+              <h3 className="text-lg font-medium">Assigned Patients</h3>
+              <p className="text-sm text-muted-foreground">Patients you are managing</p>
+            </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Patient Name</TableHead>
+                  <TableHead>Policy Type</TableHead>
+                  <TableHead>Active Claims</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center">Loading patients...</TableCell>
+                  </TableRow>
+                ) : claims.length > 0 ? (
+                  Array.from(new Set(claims.map(claim => claim.patient_id))).map((patientId, index) => {
+                    const patientClaims = claims.filter(claim => claim.patient_id === patientId);
+                    const patient = patientClaims[0];
+                    return (
+                      <TableRow key={`patient-${index}`}>
+                        <TableCell>{patient.patient}</TableCell>
+                        <TableCell>Family Health</TableCell>
+                        <TableCell>{patientClaims.filter(c => c.status === "Pending" || c.status === "In Process").length}</TableCell>
+                        <TableCell>
+                          <Link to={`/claims?patient=${patientId}`}>
+                            <Button variant="outline" size="sm">View Claims</Button>
+                          </Link>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center">No patients assigned to you yet.</TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+
         <TabsContent value="notifications" className="space-y-4">
           <Card className="p-6">
             <div className="space-y-4">
@@ -281,8 +355,8 @@ export const InsuranceDashboard = () => {
               <div className="flex items-start gap-4 p-4 bg-muted/50 rounded-lg">
                 <Bell className="h-5 w-5 text-medical-blue mt-1" />
                 <div>
-                  <p className="font-medium">New Claim Submission</p>
-                  <p className="text-sm text-muted-foreground">Claim CLM-2024-003 requires immediate review</p>
+                  <p className="font-medium">Patient Assignment Update</p>
+                  <p className="text-sm text-muted-foreground">You have been assigned to new patients</p>
                 </div>
               </div>
               <div className="flex items-start gap-4 p-4 bg-muted/50 rounded-lg">

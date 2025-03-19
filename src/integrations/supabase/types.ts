@@ -9,6 +9,42 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      agent_patient_mapping: {
+        Row: {
+          agent_id: string
+          created_at: string
+          id: string
+          patient_id: string
+        }
+        Insert: {
+          agent_id: string
+          created_at?: string
+          id?: string
+          patient_id: string
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string
+          id?: string
+          patient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_patient_mapping_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_patient_mapping_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointments: {
         Row: {
           appointment_date: string
@@ -88,6 +124,7 @@ export type Database = {
       }
       insurance_applications: {
         Row: {
+          agent_id: string | null
           coverage_amount: number
           created_at: string
           document_names: string[]
@@ -103,6 +140,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          agent_id?: string | null
           coverage_amount: number
           created_at?: string
           document_names?: string[]
@@ -118,6 +156,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          agent_id?: string | null
           coverage_amount?: number
           created_at?: string
           document_names?: string[]
@@ -132,10 +171,19 @@ export type Database = {
           status?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "insurance_applications_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
+          company_name: string | null
           email: string
           first_name: string
           id: string
@@ -143,6 +191,7 @@ export type Database = {
           role: string
         }
         Insert: {
+          company_name?: string | null
           email: string
           first_name: string
           id: string
@@ -150,6 +199,7 @@ export type Database = {
           role: string
         }
         Update: {
+          company_name?: string | null
           email?: string
           first_name?: string
           id?: string
