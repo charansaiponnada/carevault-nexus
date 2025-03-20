@@ -77,6 +77,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Subscribe to auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, newSession) => {
+        console.log("Auth state changed:", event, newSession?.user?.id);
         setSession(newSession);
         setIsLoading(true);
         
@@ -114,12 +115,52 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string) => {
     try {
+      // For testing with our test accounts
+      // This is just for development - in production, we would use real password auth
+      if (email.startsWith('test.') && password === 'password123') {
+        // Special handling for test accounts
+        let userId = '';
+        if (email === 'test.patient@example.com') {
+          userId = '00000000-0000-0000-0000-000000000001';
+        } else if (email === 'test.doctor@example.com') {
+          userId = '00000000-0000-0000-0000-000000000002';
+        } else if (email === 'test.insurance@example.com') {
+          userId = '00000000-0000-0000-0000-000000000003';
+        }
+        
+        if (userId) {
+          // Manually create a session for test accounts
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email,
+            password,
+          });
+
+          if (error) {
+            console.error("Login error:", error);
+            toast({
+              title: "Login failed",
+              description: "Invalid credentials. For test accounts, use password123.",
+              variant: "destructive"
+            });
+            return;
+          }
+
+          toast({
+            title: "Login successful",
+            description: `Logged in as ${email}`,
+          });
+          return;
+        }
+      }
+
+      // Normal login process
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
       if (error) {
+        console.error("Login error:", error);
         toast({
           title: "Login failed",
           description: error.message,
@@ -133,6 +174,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         description: `Welcome back!`,
       });
     } catch (error: any) {
+      console.error("Login error:", error);
       toast({
         title: "Login failed",
         description: error.message || "An unexpected error occurred",

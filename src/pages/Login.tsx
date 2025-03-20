@@ -41,6 +41,12 @@ export const Login = () => {
         description: "Please wait while we authenticate you.",
       });
       
+      // For testing purposes, you can use one of these test accounts:
+      // - test.patient@example.com (patient role)
+      // - test.doctor@example.com (doctor role)
+      // - test.insurance@example.com (insurance role)
+      // Password for all test accounts: password123
+      
       await login(values.email, values.password);
       
       // Navigate is handled by AuthContext's isAuthenticated redirect
@@ -56,6 +62,12 @@ export const Login = () => {
   if (isAuthenticated) {
     return <Navigate to="/dashboard" />;
   }
+
+  // For testing - add test credential buttons
+  const loginAsTestUser = (email: string) => {
+    form.setValue('email', email);
+    form.setValue('password', 'password123');
+  };
 
   return (
     <div className="container flex items-center justify-center min-h-[calc(100vh-4rem)] py-8">
@@ -117,6 +129,35 @@ export const Login = () => {
               </Button>
             </form>
           </Form>
+          
+          {/* Test account buttons for development - remove in production */}
+          <div className="mt-6 space-y-2 border-t pt-4">
+            <p className="text-sm text-center font-medium text-muted-foreground">Test Accounts (Dev Only)</p>
+            <div className="grid grid-cols-3 gap-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => loginAsTestUser('test.patient@example.com')}
+              >
+                Patient
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => loginAsTestUser('test.doctor@example.com')}
+              >
+                Doctor
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => loginAsTestUser('test.insurance@example.com')}
+              >
+                Insurance
+              </Button>
+            </div>
+            <p className="text-xs text-center text-muted-foreground">Password: password123</p>
+          </div>
         </CardContent>
         <CardFooter className="flex justify-center">
           <p className="text-sm text-muted-foreground">
