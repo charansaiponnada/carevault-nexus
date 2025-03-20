@@ -10,6 +10,7 @@ import * as z from "zod";
 import { useAuth } from "@/contexts/AuthContext";
 import { Navigate, useNavigate, Link } from "react-router-dom";
 import { toast } from "@/hooks/use-toast";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const formSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address" }),
@@ -20,6 +21,7 @@ export const Login = () => {
   const { isAuthenticated, login } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const isMobile = useIsMobile();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -70,10 +72,10 @@ export const Login = () => {
   };
 
   return (
-    <div className="container flex items-center justify-center min-h-[calc(100vh-4rem)] py-8">
+    <div className="container flex items-center justify-center min-h-[calc(100vh-4rem)] py-8 px-4 sm:px-8">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl font-bold text-medical-blue">Sign in to MedBridge</CardTitle>
+          <CardTitle className="text-xl sm:text-2xl font-bold text-medical-blue">Sign in to MedBridge</CardTitle>
           <CardDescription>
             Enter your email and password to access your account
           </CardDescription>
@@ -133,11 +135,12 @@ export const Login = () => {
           {/* Test account buttons for development - remove in production */}
           <div className="mt-6 space-y-2 border-t pt-4">
             <p className="text-sm text-center font-medium text-muted-foreground">Test Accounts (Dev Only)</p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className={`grid ${isMobile ? 'grid-cols-1' : 'grid-cols-3'} gap-2`}>
               <Button 
                 variant="outline" 
                 size="sm" 
                 onClick={() => loginAsTestUser('test.patient@example.com')}
+                className="text-xs sm:text-sm"
               >
                 Patient
               </Button>
@@ -145,6 +148,7 @@ export const Login = () => {
                 variant="outline" 
                 size="sm" 
                 onClick={() => loginAsTestUser('test.doctor@example.com')}
+                className="text-xs sm:text-sm"
               >
                 Doctor
               </Button>
@@ -152,6 +156,7 @@ export const Login = () => {
                 variant="outline" 
                 size="sm" 
                 onClick={() => loginAsTestUser('test.insurance@example.com')}
+                className="text-xs sm:text-sm"
               >
                 Insurance
               </Button>
