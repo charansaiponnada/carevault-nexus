@@ -17,7 +17,12 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
-export function AgentPatientMappingForm() {
+// Adding the onMappingCreated prop to the component props
+interface AgentPatientMappingFormProps {
+  onMappingCreated?: () => void;
+}
+
+export function AgentPatientMappingForm({ onMappingCreated }: AgentPatientMappingFormProps) {
   const [patients, setPatients] = useState<{ id: string; name: string }[]>([]);
   const [agents, setAgents] = useState<{ id: string; name: string; company?: string }[]>([]);
   const [loading, setLoading] = useState(false);
@@ -119,6 +124,11 @@ export function AgentPatientMappingForm() {
 
       // Reset the form
       form.reset();
+      
+      // Call the callback if provided
+      if (onMappingCreated) {
+        onMappingCreated();
+      }
 
     } catch (error) {
       console.error("Error creating mapping:", error);
