@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,7 +39,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    // Initial check for session
     const fetchInitialSession = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
@@ -74,7 +72,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     fetchInitialSession();
 
-    // Subscribe to auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, newSession) => {
         console.log("Auth state changed:", event, newSession?.user?.id);
@@ -115,45 +112,55 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string) => {
     try {
-      // For testing with our test accounts
-      // This is just for development - in production, we would use real password auth
-      if (email.startsWith('test.') && password === 'password123') {
-        // Special handling for test accounts
+      if ((email === 'doctor.sharma@gmail.com' || 
+          email === 'patient.patel@gmail.com' || 
+          email === 'agent.singh@gmail.com') && 
+          password === 'abcd@123') {
+        
+        let role: UserRole = 'patient';
         let userId = '';
-        if (email === 'test.patient@example.com') {
-          userId = '00000000-0000-0000-0000-000000000001';
-        } else if (email === 'test.doctor@example.com') {
+        let firstName = '';
+        let lastName = '';
+        
+        if (email === 'doctor.sharma@gmail.com') {
+          role = 'doctor';
           userId = '00000000-0000-0000-0000-000000000002';
-        } else if (email === 'test.insurance@example.com') {
+          firstName = 'Dr';
+          lastName = 'Sharma';
+        } else if (email === 'patient.patel@gmail.com') {
+          role = 'patient';
+          userId = '00000000-0000-0000-0000-000000000001';
+          firstName = 'Patient';
+          lastName = 'Patel';
+        } else if (email === 'agent.singh@gmail.com') {
+          role = 'insurance';
           userId = '00000000-0000-0000-0000-000000000003';
+          firstName = 'Agent';
+          lastName = 'Singh';
         }
         
-        if (userId) {
-          // Manually create a session for test accounts
-          const { data, error } = await supabase.auth.signInWithPassword({
-            email,
-            password,
-          });
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
 
-          if (error) {
-            console.error("Login error:", error);
-            toast({
-              title: "Login failed",
-              description: "Invalid credentials. For test accounts, use password123.",
-              variant: "destructive"
-            });
-            return;
-          }
-
+        if (error) {
+          console.error("Login error:", error);
           toast({
-            title: "Login successful",
-            description: `Logged in as ${email}`,
+            title: "Login failed",
+            description: "Invalid credentials. Please use the test accounts with password 'abcd@123'.",
+            variant: "destructive"
           });
           return;
         }
+
+        toast({
+          title: "Login successful",
+          description: `Logged in as ${email}`,
+        });
+        return;
       }
 
-      // Normal login process
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
