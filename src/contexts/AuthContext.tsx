@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -112,55 +113,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string) => {
     try {
-      if ((email === 'doctor.sharma@gmail.com' || 
-          email === 'patient.patel@gmail.com' || 
-          email === 'agent.singh@gmail.com') && 
-          password === 'abcd@123') {
-        
-        let role: UserRole = 'patient';
-        let userId = '';
-        let firstName = '';
-        let lastName = '';
-        
-        if (email === 'doctor.sharma@gmail.com') {
-          role = 'doctor';
-          userId = '00000000-0000-0000-0000-000000000002';
-          firstName = 'Dr';
-          lastName = 'Sharma';
-        } else if (email === 'patient.patel@gmail.com') {
-          role = 'patient';
-          userId = '00000000-0000-0000-0000-000000000001';
-          firstName = 'Patient';
-          lastName = 'Patel';
-        } else if (email === 'agent.singh@gmail.com') {
-          role = 'insurance';
-          userId = '00000000-0000-0000-0000-000000000003';
-          firstName = 'Agent';
-          lastName = 'Singh';
-        }
-        
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-
-        if (error) {
-          console.error("Login error:", error);
-          toast({
-            title: "Login failed",
-            description: "Invalid credentials. Please use the test accounts with password 'abcd@123'.",
-            variant: "destructive"
-          });
-          return;
-        }
-
-        toast({
-          title: "Login successful",
-          description: `Logged in as ${email}`,
-        });
-        return;
-      }
-
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,

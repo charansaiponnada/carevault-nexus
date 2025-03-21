@@ -59,12 +59,6 @@ export const Login = () => {
     return <Navigate to="/dashboard" />;
   }
 
-  // For testing - add test credential buttons
-  const loginAsTestUser = (email: string, password: string) => {
-    form.setValue('email', email);
-    form.setValue('password', password);
-  };
-
   return (
     <div className="container flex items-center justify-center min-h-[calc(100vh-4rem)] py-8 px-4 sm:px-8">
       <Card className="w-full max-w-md">
@@ -125,38 +119,6 @@ export const Login = () => {
               </Button>
             </form>
           </Form>
-          
-          {/* Test account buttons for development - remove in production */}
-          <div className="mt-6 space-y-2 border-t pt-4">
-            <p className="text-sm text-center font-medium text-muted-foreground">Test Accounts (Dev Only)</p>
-            <div className={`grid ${isMobile ? 'grid-cols-1' : 'grid-cols-3'} gap-2`}>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => loginAsTestUser('patient.patel@gmail.com', 'abcd@123')}
-                className="text-xs sm:text-sm"
-              >
-                Patient
-              </Button>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => loginAsTestUser('doctor.sharma@gmail.com', 'abcd@123')}
-                className="text-xs sm:text-sm"
-              >
-                Doctor
-              </Button>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => loginAsTestUser('agent.singh@gmail.com', 'abcd@123')}
-                className="text-xs sm:text-sm"
-              >
-                Insurance
-              </Button>
-            </div>
-            <p className="text-xs text-center text-muted-foreground">Password: abcd@123</p>
-          </div>
         </CardContent>
         <CardFooter className="flex justify-center">
           <p className="text-sm text-muted-foreground">
