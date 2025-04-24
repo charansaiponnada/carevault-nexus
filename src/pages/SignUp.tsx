@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -11,8 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { Link } from "react-router-dom";
-import { UserRole } from "@/contexts/AuthContext";
+import { UserRole, useAuth } from "@/contexts/AuthContext";
 
 const formSchema = z.object({
   firstName: z.string().min(1, { message: "First name is required" }),
@@ -25,6 +24,7 @@ const formSchema = z.object({
 export const SignUp = () => {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const { signup } = useAuth();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -41,34 +41,23 @@ export const SignUp = () => {
     try {
       setIsLoading(true);
       
-      const { data, error } = await supabase.auth.signUp({
-        email: values.email,
-        password: values.password,
-        options: {
-          data: {
-            first_name: values.firstName,
-            last_name: values.lastName,
-            role: values.role as UserRole
-          }
-        }
-      });
-
-      if (error) {
-        toast({
-          title: "Sign up failed",
-          description: error.message,
-          variant: "destructive"
-        });
-        return;
-      }
+      // Use the signup function from AuthContext instead of direct supabase calls
+      await signup(
+        values.email, 
+        values.password, 
+        values.firstName, 
+        values.lastName, 
+        values.role as UserRole
+      );
 
       toast({
         title: "Account created!",
-        description: "Your account has been created successfully.",
+        description: "Your account has been created successfully. You can now log in.",
       });
       
       navigate("/login");
     } catch (error: any) {
+      console.error("Sign up error:", error);
       toast({
         title: "Sign up failed",
         description: error.message || "Something went wrong. Please try again.",
