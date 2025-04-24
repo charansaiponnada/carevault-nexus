@@ -18,7 +18,7 @@ const formSchema = z.object({
 });
 
 export const Login = () => {
-  const { isAuthenticated, login } = useAuth();
+  const { isAuthenticated, user, login } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const isMobile = useIsMobile();
@@ -54,9 +54,15 @@ export const Login = () => {
     }
   };
 
-  // Redirect authenticated users immediately
-  if (isAuthenticated) {
-    return <Navigate to="/dashboard" />;
+  // Redirect authenticated users based on their role
+  if (isAuthenticated && user) {
+    if (user.role === "doctor") {
+      return <Navigate to="/doctor-dashboard" />;
+    } else if (user.role === "insurance") {
+      return <Navigate to="/insurance-dashboard" />;
+    } else {
+      return <Navigate to="/dashboard" />;
+    }
   }
 
   return (
@@ -119,6 +125,16 @@ export const Login = () => {
               </Button>
             </form>
           </Form>
+          
+          {/* Add test credentials helper section */}
+          <div className="mt-6 p-3 border rounded-md bg-muted/50">
+            <p className="text-sm font-medium mb-2">Test Credentials:</p>
+            <ul className="text-xs space-y-1 text-muted-foreground">
+              <li>Patient: patient.patel@gmail.com / abcd@123</li>
+              <li>Doctor: doctor.sharma@gmail.com / abcd@123</li>
+              <li>Insurance: agent.singh@gmail.com / abcd@123</li>
+            </ul>
+          </div>
         </CardContent>
         <CardFooter className="flex justify-center">
           <p className="text-sm text-muted-foreground">

@@ -33,8 +33,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
       return <Navigate to="/doctor-dashboard" replace />;
     } else if (user.role === "insurance") {
       return <Navigate to="/insurance-dashboard" replace />;
+    } else {
+      return <Navigate to="/dashboard" replace />;
     }
-    return <Navigate to="/dashboard" replace />;
   }
 
   return <>{children}</>;
