@@ -42,30 +42,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const fetchInitialSession = async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        
+        if (sessionError) {
+          console.error("Error fetching session:", sessionError);
+          setIsLoading(false);
+          return;
+        }
+        
         setSession(session);
         
         if (session) {
-          const { data: profile, error } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', session.user.id)
-            .single();
+          try {
+            const { data: profile, error } = await supabase
+              .from('profiles')
+              .select('*')
+              .eq('id', session.user.id)
+              .single();
+              
+            if (error) {
+              console.error("Error fetching user profile:", error);
+              return;
+            }
             
-          if (error) {
-            console.error("Error fetching user profile:", error);
-            return;
-          }
-          
-          if (profile) {
-            setUser({
-              ...profile as UserProfile,
-              id: session.user.id,
-            });
+            if (profile) {
+              setUser({
+                ...profile as UserProfile,
+                id: session.user.id,
+              });
+            }
+          } catch (profileError) {
+            console.error("Error fetching profile:", profileError);
           }
         }
       } catch (error) {
-        console.error("Error fetching session:", error);
+        console.error("Error in auth initialization:", error);
       } finally {
         setIsLoading(false);
       }
@@ -80,23 +91,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsLoading(true);
         
         if (event === "SIGNED_IN" && newSession) {
-          const { data: profile, error } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', newSession.user.id)
-            .single();
+          try {
+            const { data: profile, error } = await supabase
+              .from('profiles')
+              .select('*')
+              .eq('id', newSession.user.id)
+              .single();
+              
+            if (error) {
+              console.error("Error fetching user profile:", error);
+              setIsLoading(false);
+              return;
+            }
             
-          if (error) {
-            console.error("Error fetching user profile:", error);
-            setIsLoading(false);
-            return;
-          }
-          
-          if (profile) {
-            setUser({
-              ...profile as UserProfile,
-              id: newSession.user.id,
-            });
+            if (profile) {
+              setUser({
+                ...profile as UserProfile,
+                id: newSession.user.id,
+              });
+            }
+          } catch (profileError) {
+            console.error("Error in auth state change:", profileError);
           }
         } else if (event === "SIGNED_OUT") {
           setUser(null);
@@ -120,11 +135,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (error) {
         console.error("Login error:", error);
-        toast({
-          title: "Login failed",
-          description: error.message,
-          variant: "destructive"
-        });
+        
+        // Provide more specific error messages
+        if (error.message.includes("Failed to fetch")) {
+          toast({
+            title: "Connection error",
+            description: "Unable to connect to authentication service. Please check your internet connection and try again.",
+            variant: "destructive"
+          });
+        } else {
+          toast({
+            title: "Login failed",
+            description: error.message,
+            variant: "destructive"
+          });
+        }
         return;
       }
 
@@ -134,11 +159,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
     } catch (error: any) {
       console.error("Login error:", error);
-      toast({
-        title: "Login failed",
-        description: error.message || "An unexpected error occurred",
-        variant: "destructive"
-      });
+      
+      // Handle network errors
+      if (error.message && error.message.includes("fetch")) {
+        toast({
+          title: "Network error",
+          description: "Unable to connect to the server. Please check your internet connection and try again.",
+          variant: "destructive"
+        });
+      } else {
+        toast({
+          title: "Login failed",
+          description: error.message || "An unexpected error occurred",
+          variant: "destructive"
+        });
+      }
     }
   };
 
@@ -170,11 +205,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         description: "Your account has been created successfully!",
       });
     } catch (error: any) {
-      toast({
-        title: "Signup failed",
-        description: error.message || "An unexpected error occurred",
-        variant: "destructive"
-      });
+      // Handle network errors
+      if (error.message && error.message.includes("fetch")) {
+        toast({
+          title: "Network error",
+          description: "Unable to connect to the server. Please check your internet connection and try again.",
+          variant: "destructive"
+        });
+      } else {
+        toast({
+          title: "Signup failed",
+          description: error.message || "An unexpected error occurred",
+          variant: "destructive"
+        });
+      }
     }
   };
 

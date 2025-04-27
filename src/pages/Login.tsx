@@ -21,6 +21,7 @@ export const Login = () => {
   const { isAuthenticated, user, login } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const isMobile = useIsMobile();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -35,6 +36,7 @@ export const Login = () => {
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (isLoading) return; // Prevent multiple submissions
     
+    setError(null);
     setIsLoading(true);
     try {
       // Show immediate feedback
@@ -46,9 +48,14 @@ export const Login = () => {
       await login(values.email, values.password);
       
       // Navigate is handled by AuthContext's isAuthenticated redirect
-    } catch (error) {
+    } catch (error: any) {
       console.error("Login error:", error);
-      // Error handling is done in the login function in AuthContext
+      setError(error.message || "An unexpected error occurred");
+      
+      // Connection error handling
+      if (error.message && error.message.includes("fetch")) {
+        setError("Network error: Unable to connect to the server. Please check your internet connection and try again.");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -75,6 +82,12 @@ export const Login = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {error && (
+            <div className="mb-4 p-3 border border-destructive/50 rounded-md bg-destructive/10 text-destructive text-sm">
+              {error}
+            </div>
+          )}
+          
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
